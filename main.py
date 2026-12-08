@@ -2,10 +2,19 @@
 
 One bold, specific, checkable prediction for crypto and AI in 2027.
 
-The call commits to a concrete outcome: two autonomous agents closing a six-figure crypto deal with no human in the loop, signed on-chain. It is bold because no such deal has happened yet, specific because the size, the parties and the venue are all named, and checkable because an on-chain signature leaves a public receipt — or its absence proves the call wrong.
+The call commits to a concrete outcome: two autonomous agents closing
+a six-figure crypto deal with no human in the loop, signed on-chain.
+It is bold because no such deal has happened yet, specific because the
+size, the parties and the venue are all named, and checkable because
+an on-chain signature leaves a public receipt — or its absence proves
+the call wrong.
 
 Pure Python standard library only.
 """
+
+import os
+
+MAX_CHARS = 200
 
 LINE = (
     "By the end of 2027, an autonomous AI agent will close a six-figure "
@@ -18,8 +27,10 @@ def validate(line: str) -> None:
     """Validate the entry line against the bounty rules."""
     if not line:
         raise ValueError("LINE must not be empty")
-    if len(line) > 200:
-        raise ValueError(f"LINE is {len(line)} chars, over the 200-char limit")
+    if len(line) > MAX_CHARS:
+        raise ValueError(
+            f"LINE is {len(line)} chars, over the {MAX_CHARS}-char limit"
+        )
     if "\n" in line or "\r" in line:
         raise ValueError("LINE must be a single line")
     if any(ord(ch) < 32 for ch in line):
@@ -29,13 +40,13 @@ def validate(line: str) -> None:
             "LINE must not have leading/trailing whitespace "
             "(single line, 1-200 chars, no trailing newline)"
         )
+    if "2027" not in line or "on-chain" not in line:
+        raise ValueError("LINE must name the year (2027) and the venue (on-chain)")
 
 
 def main() -> None:
     validate(LINE)
     try:
-        import os
-
         os.makedirs("/output", exist_ok=True)
         path = "/output/entry.txt"
     except OSError:
