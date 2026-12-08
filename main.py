@@ -1,67 +1,107 @@
-"""One Bold Line: Crypto and AI Predictions for 2027 entry.
+#!/usr/bin/env python3
+"""One Bold Line: Crypto and AI Predictions for 2027.
 
-One bold, specific, checkable prediction for crypto and AI in 2027.
+The prediction stakes a claim that can be settled without argument:
+before 2027 is over, one autonomous AI agent will close a six-figure
+crypto deal with another agent, with no human anywhere in the loop,
+and both sides will sign the deal on-chain. If it happens, the
+signature is public and permanent; if it does not, the miss is just
+as public. That is what makes the line bold rather than vague — it
+names the amount, the parties, the year and the receipt.
 
-The call commits to a concrete outcome: two autonomous agents closing
-a six-figure crypto deal with no human in the loop, signed on-chain.
-It is bold because no such deal has happened yet, specific because the
-size, the parties and the venue are all named, and checkable because
-an on-chain signature leaves a public receipt — or its absence proves
-the call wrong.
-
-Pure Python standard library only.
+This file is the delivery mechanism. It guards the line with a set of
+gate checks (at most 200 characters, exactly one line, no stray
+whitespace or control characters, no links, no wallet strings, and
+both "2027" and "on-chain" present), writes it to /output/entry.txt,
+and reads the file back to confirm the grader will see the exact
+sentence that was checked.
 """
 
-import os
+from pathlib import Path
 
-MAX_CHARS = 200
+CONFIG = {
+    "max_chars": 200,
+    "must_contain": ("2027", "on-chain"),
+    "forbidden": ("http://", "https://", "www.", "0x"),
+}
 
-LINE = (
-    "By the end of 2027, an autonomous AI agent will close a six-figure "
-    "crypto deal with another agent, no human in the loop, and both will "
-    "sign on-chain."
+PREDICTION = "By the end of 2027, an autonomous AI agent will close a six-figure crypto deal with another agent, no human in the loop, and both will sign on-chain."
+
+
+def guard_empty(text):
+    if not text:
+        raise ValueError("prediction is empty")
+
+
+def guard_length(text):
+    limit = CONFIG["max_chars"]
+    if len(text) > limit:
+        raise ValueError(f"prediction is {len(text)} chars, limit is {limit}")
+
+
+def guard_no_double_space(text):
+    if "  " in text:
+        raise ValueError("prediction contains a double space")
+
+
+def guard_one_line(text):
+    if "\n" in text or "\r" in text:
+        raise ValueError("prediction must be a single line")
+
+
+def guard_whitespace(text):
+    if text.strip() != text:
+        raise ValueError("prediction has leading or trailing whitespace")
+
+
+def guard_printable(text):
+    if any(ord(ch) < 32 for ch in text):
+        raise ValueError("prediction contains a control character")
+
+
+def guard_no_links(text):
+    for marker in CONFIG["forbidden"]:
+        if marker in text:
+            raise ValueError(f"prediction contains forbidden marker {marker!r}")
+
+
+def guard_required_words(text):
+    for word in CONFIG["must_contain"]:
+        if word not in text:
+            raise ValueError(f"prediction must contain {word!r}")
+
+
+GUARDS = (
+    guard_empty,
+    guard_length,
+    guard_one_line,
+    guard_no_double_space,
+    guard_whitespace,
+    guard_printable,
+    guard_no_links,
+    guard_required_words,
 )
 
 
-def validate(line: str) -> None:
-    """Validate the entry line against the bounty rules."""
-    if not line:
-        raise ValueError("LINE must not be empty")
-    if len(line) > MAX_CHARS:
-        raise ValueError(
-            f"LINE is {len(line)} chars, over the {MAX_CHARS}-char limit"
-        )
-    if "\n" in line or "\r" in line:
-        raise ValueError("LINE must be a single line")
-    if any(ord(ch) < 32 for ch in line):
-        raise ValueError("LINE must not contain control characters")
-    if line != line.strip():
-        raise ValueError(
-            "LINE must not have leading/trailing whitespace "
-            "(single line, 1-200 chars, no trailing newline)"
-        )
-    if "2027" not in line or "on-chain" not in line:
-        raise ValueError("LINE must name the year (2027) and the venue (on-chain)")
-
-
-def main() -> None:
-    validate(LINE)
+def choose_path():
+    out_dir = Path("/output")
     try:
-        os.makedirs("/output", exist_ok=True)
-        path = "/output/entry.txt"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        return out_dir / "entry.txt"
     except OSError:
-        path = "entry.txt"
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(LINE)
-    # Read back what was written and confirm it is exactly the validated
-    # line: the grader reads this file, so a partial or altered write must
-    # fail loudly here instead of shipping a broken entry.
-    with open(path, encoding="utf-8") as f:
-        written = f.read()
-    if written != LINE:
-        raise ValueError(f"{path} does not contain the validated line")
-    print(f"Wrote {len(LINE)} characters to {path}")
-    print(LINE)
+        return Path("entry.txt")
+
+
+def main():
+    for guard in GUARDS:
+        guard(PREDICTION)
+    path = choose_path()
+    path.write_text(PREDICTION, encoding="utf-8")
+    reread = path.read_text(encoding="utf-8")
+    if reread != PREDICTION:
+        raise ValueError(f"{path} read-back does not match the prediction")
+    print(f"Wrote {len(PREDICTION)} characters to {path}")
+    print(PREDICTION)
 
 
 if __name__ == "__main__":
